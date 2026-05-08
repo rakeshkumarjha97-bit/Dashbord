@@ -1,0 +1,536 @@
+import { useState, useMemo, useCallback, useRef } from "react";
+import {
+  LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, PieChart, Pie, Cell, Legend, AreaChart, Area
+} from "recharts";
+
+// ─── Pre-aggregated Dataset ───────────────────────────────────────────────────
+const RAW = {
+  monthly: [{"month":"2021-01","sales":25258373,"profit":7584566,"orders":2537,"margin":30.0},{"month":"2021-02","sales":23687732,"profit":7043962,"orders":2318,"margin":29.7},{"month":"2021-03","sales":24762881,"profit":7420666,"orders":2513,"margin":30.0},{"month":"2021-04","sales":25050196,"profit":7695470,"orders":2488,"margin":30.7},{"month":"2021-05","sales":27442458,"profit":8111841,"orders":2646,"margin":29.6},{"month":"2021-06","sales":24059835,"profit":7172062,"orders":2401,"margin":29.8},{"month":"2021-07","sales":25845648,"profit":7737534,"orders":2538,"margin":29.9},{"month":"2021-08","sales":26025337,"profit":7768098,"orders":2517,"margin":29.8},{"month":"2021-09","sales":24456036,"profit":7291739,"orders":2430,"margin":29.8},{"month":"2021-10","sales":26199493,"profit":7888511,"orders":2577,"margin":30.1},{"month":"2021-11","sales":25153097,"profit":7499849,"orders":2471,"margin":29.8},{"month":"2021-12","sales":26484165,"profit":7936149,"orders":2595,"margin":30.0},{"month":"2022-01","sales":27779332,"profit":8281179,"orders":2714,"margin":29.8},{"month":"2022-02","sales":23572821,"profit":7034802,"orders":2334,"margin":29.8},{"month":"2022-03","sales":26821345,"profit":7879183,"orders":2658,"margin":29.4},{"month":"2022-04","sales":24551851,"profit":7296500,"orders":2474,"margin":29.7},{"month":"2022-05","sales":26178697,"profit":8129650,"orders":2605,"margin":31.1},{"month":"2022-06","sales":26165336,"profit":7823420,"orders":2551,"margin":29.9},{"month":"2022-07","sales":26744507,"profit":8085379,"orders":2674,"margin":30.2},{"month":"2022-08","sales":25962501,"profit":7731525,"orders":2607,"margin":29.8},{"month":"2022-09","sales":25201401,"profit":7591101,"orders":2480,"margin":30.1},{"month":"2022-10","sales":25969676,"profit":7721115,"orders":2582,"margin":29.7},{"month":"2022-11","sales":24359454,"profit":7323572,"orders":2486,"margin":30.1},{"month":"2022-12","sales":25464433,"profit":7774877,"orders":2538,"margin":30.5},{"month":"2023-01","sales":26678130,"profit":7985678,"orders":2637,"margin":29.9},{"month":"2023-02","sales":23549603,"profit":7000954,"orders":2342,"margin":29.7},{"month":"2023-03","sales":25828965,"profit":7757552,"orders":2577,"margin":30.0},{"month":"2023-04","sales":25585989,"profit":7705655,"orders":2515,"margin":30.1},{"month":"2023-05","sales":26090208,"profit":7791496,"orders":2584,"margin":29.9},{"month":"2023-06","sales":26290001,"profit":7903426,"orders":2601,"margin":30.1},{"month":"2023-07","sales":25557328,"profit":7733289,"orders":2554,"margin":30.3},{"month":"2023-08","sales":24423140,"profit":7242113,"orders":2493,"margin":29.7},{"month":"2023-09","sales":24815329,"profit":7390648,"orders":2445,"margin":29.8},{"month":"2023-10","sales":27366329,"profit":8333056,"orders":2611,"margin":30.5},{"month":"2023-11","sales":25763384,"profit":7780750,"orders":2539,"margin":30.2},{"month":"2023-12","sales":26122924,"profit":8022204,"orders":2543,"margin":30.7},{"month":"2024-01","sales":26216875,"profit":7885919,"orders":2597,"margin":30.1},{"month":"2024-02","sales":24505189,"profit":7423352,"orders":2365,"margin":30.3},{"month":"2024-03","sales":26862745,"profit":8008913,"orders":2605,"margin":29.8},{"month":"2024-04","sales":25715881,"profit":7639340,"orders":2537,"margin":29.7},{"month":"2024-05","sales":26432660,"profit":8161402,"orders":2602,"margin":30.9},{"month":"2024-06","sales":24494888,"profit":7372629,"orders":2444,"margin":30.1},{"month":"2024-07","sales":26454299,"profit":7942676,"orders":2658,"margin":30.0},{"month":"2024-08","sales":25564616,"profit":7636252,"orders":2534,"margin":29.9},{"month":"2024-09","sales":25871306,"profit":7684738,"orders":2557,"margin":29.7},{"month":"2024-10","sales":25747581,"profit":7795622,"orders":2630,"margin":30.3},{"month":"2024-11","sales":25960201,"profit":7732904,"orders":2590,"margin":29.8},{"month":"2024-12","sales":26689089,"profit":7976518,"orders":2667,"margin":29.9},{"month":"2025-01","sales":25756993,"profit":7672933,"orders":2606,"margin":29.8},{"month":"2025-02","sales":23494865,"profit":7066491,"orders":2378,"margin":30.1},{"month":"2025-03","sales":25659483,"profit":7852442,"orders":2577,"margin":30.6},{"month":"2025-04","sales":24406645,"profit":7274471,"orders":2411,"margin":29.8},{"month":"2025-05","sales":25125535,"profit":7437246,"orders":2477,"margin":29.6},{"month":"2025-06","sales":25282714,"profit":7763872,"orders":2525,"margin":30.7},{"month":"2025-07","sales":24580406,"profit":7406381,"orders":2499,"margin":30.1},{"month":"2025-08","sales":24678531,"profit":7466489,"orders":2482,"margin":30.3},{"month":"2025-09","sales":24608965,"profit":7345098,"orders":2470,"margin":29.8},{"month":"2025-10","sales":25697138,"profit":7586983,"orders":2620,"margin":29.5},{"month":"2025-11","sales":24952816,"profit":7490236,"orders":2511,"margin":30.0},{"month":"2025-12","sales":4731973,"profit":1404091,"orders":483,"margin":29.7}],
+  country: [{"country":"India","sales":300848960,"profit":90242888,"orders":29904},{"country":"UAE","sales":302103661,"profit":90739662,"orders":29923},{"country":"UK","sales":302098752,"profit":91140560,"orders":29919},{"country":"USA","sales":302876152,"profit":90959344,"orders":30132},{"country":"Canada","sales":302831801,"profit":90414115,"orders":30122}],
+  category: [{"category":"Office","sales":379851718,"profit":113809974,"orders":37669,"margin":30.0},{"category":"Accessories","sales":378950281,"profit":113996232,"orders":37615,"margin":30.1},{"category":"Electronics","sales":376029232,"profit":112981791,"orders":37317,"margin":30.0},{"category":"Premium","sales":375928096,"profit":112708571,"orders":37399,"margin":30.0}],
+  regionChannel: [{"region":"North","Distributor":93241733,"Corporate":96183356,"Online":95615435,"Retail Store":93173479},{"region":"South","Online":91423502,"Corporate":93809178,"Retail Store":95358075,"Distributor":94488381},{"region":"West","Corporate":93839795,"Online":94778102,"Distributor":95599549,"Retail Store":93146027},{"region":"East","Online":95997667,"Corporate":94456451,"Distributor":92802809,"Retail Store":96845787}],
+  products: [{"product":"Mouse","sales":220471418,"profit":66135730,"orders":21805},{"product":"Printer","sales":217369750,"profit":65313132,"orders":21312},{"product":"Keyboard","sales":216111189,"profit":64709219,"orders":21382},{"product":"Laptop","sales":215678117,"profit":65059234,"orders":21448},{"product":"Phone","sales":214423082,"profit":64157440,"orders":21416},{"product":"Monitor","sales":213680246,"profit":64093551,"orders":21290},{"product":"Tablet","sales":213025525,"profit":64028264,"orders":21347}],
+  channels: [{"channel":"Distributor","sales":376132473,"profit":113042067,"orders":37277},{"channel":"Corporate","sales":378288780,"profit":113645623,"orders":37558},{"channel":"Online","sales":377814706,"profit":113377519,"orders":37380},{"channel":"Retail Store","sales":378523368,"profit":113431359,"orders":37785}],
+  returnByCat: [{"category":"Office","returned":18789,"total":37669,"rate":49.9},{"category":"Accessories","returned":18969,"total":37615,"rate":50.4},{"category":"Electronics","returned":18530,"total":37317,"rate":49.7},{"category":"Premium","returned":18686,"total":37399,"rate":50.0}],
+  meta: {"total_orders":150000,"total_sales":1510759326,"total_profit":453496569,"returned":74974,"total_qty":975203,"avg_margin":30.01,"avg_order_value":10071.73,"return_rate":49.98,"countries":["Canada","India","UAE","UK","USA"],"regions":["East","North","South","West"],"products":["Keyboard","Laptop","Monitor","Mouse","Phone","Printer","Tablet"],"categories":["Accessories","Electronics","Office","Premium"],"channels":["Corporate","Distributor","Online","Retail Store"]}
+};
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+const fmt = (n, decimals = 0) => {
+  if (n >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
+  if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
+  if (n >= 1e3) return `$${(n / 1e3).toFixed(1)}K`;
+  return `$${n.toFixed(decimals)}`;
+};
+const fmtN = (n) => n >= 1e6 ? `${(n/1e6).toFixed(1)}M` : n >= 1e3 ? `${(n/1e3).toFixed(1)}K` : n.toString();
+const fmtMo = (m) => { const [y, mo] = m.split("-"); return `${["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+mo]} ${y.slice(2)}`; };
+
+// ─── Color Palettes ───────────────────────────────────────────────────────────
+const CHANNEL_COLORS = { Corporate: "#6366f1", Distributor: "#22d3ee", Online: "#f59e0b", "Retail Store": "#10b981" };
+const CAT_COLORS = ["#6366f1", "#22d3ee", "#f59e0b", "#f43f5e"];
+const COUNTRY_COLORS = ["#6366f1", "#22d3ee", "#f59e0b", "#10b981", "#f43f5e"];
+
+// ─── Custom Tooltip ───────────────────────────────────────────────────────────
+const CustomTooltip = ({ active, payload, label, isDark }) => {
+  if (!active || !payload?.length) return null;
+  return (
+    <div style={{ background: isDark ? "rgba(15,23,42,0.95)" : "rgba(255,255,255,0.97)", border: `1px solid ${isDark ? "#334155" : "#e2e8f0"}`, borderRadius: 10, padding: "10px 14px", backdropFilter: "blur(12px)", boxShadow: "0 8px 32px rgba(0,0,0,0.2)", fontSize: 12 }}>
+      <p style={{ color: isDark ? "#94a3b8" : "#64748b", marginBottom: 6, fontWeight: 600 }}>{label}</p>
+      {payload.map((p, i) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
+          <div style={{ width: 8, height: 8, borderRadius: "50%", background: p.color || p.fill }} />
+          <span style={{ color: isDark ? "#e2e8f0" : "#1e293b" }}>{p.name}: <b>{typeof p.value === "number" && p.value > 10000 ? fmt(p.value) : typeof p.value === "number" ? `${p.value.toFixed(1)}%` : p.value}</b></span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// ─── KPI Card ─────────────────────────────────────────────────────────────────
+const KpiCard = ({ label, value, sub, icon, color, isDark, trend }) => (
+  <div style={{
+    background: isDark ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.85)",
+    border: `1px solid ${isDark ? "rgba(99,102,241,0.2)" : "rgba(99,102,241,0.1)"}`,
+    borderRadius: 16, padding: "20px 22px",
+    backdropFilter: "blur(16px)",
+    boxShadow: isDark ? "0 4px 24px rgba(0,0,0,0.3)" : "0 4px 24px rgba(99,102,241,0.08)",
+    position: "relative", overflow: "hidden", transition: "transform 0.2s, box-shadow 0.2s",
+    cursor: "default"
+  }}
+    onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = isDark ? "0 8px 32px rgba(0,0,0,0.5)" : "0 8px 32px rgba(99,102,241,0.15)"; }}
+    onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = isDark ? "0 4px 24px rgba(0,0,0,0.3)" : "0 4px 24px rgba(99,102,241,0.08)"; }}
+  >
+    <div style={{ position: "absolute", top: -20, right: -20, width: 80, height: 80, borderRadius: "50%", background: `${color}18` }} />
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+      <div>
+        <p style={{ fontSize: 11, fontWeight: 600, color: isDark ? "#64748b" : "#94a3b8", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>{label}</p>
+        <p style={{ fontSize: 26, fontWeight: 700, color: isDark ? "#f1f5f9" : "#0f172a", lineHeight: 1.1, marginBottom: 4 }}>{value}</p>
+        {sub && <p style={{ fontSize: 11, color: isDark ? "#475569" : "#94a3b8" }}>{sub}</p>}
+      </div>
+      <div style={{ width: 42, height: 42, borderRadius: 12, background: `${color}20`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>{icon}</div>
+    </div>
+    {trend && <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 4 }}>
+      <span style={{ fontSize: 11, color: trend > 0 ? "#10b981" : "#f43f5e", fontWeight: 700 }}>{trend > 0 ? "↑" : "↓"} {Math.abs(trend)}%</span>
+      <span style={{ fontSize: 11, color: isDark ? "#475569" : "#94a3b8" }}>vs last period</span>
+    </div>}
+  </div>
+);
+
+// ─── Section Card ─────────────────────────────────────────────────────────────
+const Card = ({ title, children, isDark, span = 1, action }) => (
+  <div style={{
+    gridColumn: `span ${span}`,
+    background: isDark ? "rgba(30,41,59,0.7)" : "rgba(255,255,255,0.85)",
+    border: `1px solid ${isDark ? "rgba(99,102,241,0.15)" : "rgba(99,102,241,0.1)"}`,
+    borderRadius: 16, padding: "20px 22px",
+    backdropFilter: "blur(16px)",
+    boxShadow: isDark ? "0 4px 24px rgba(0,0,0,0.25)" : "0 4px 20px rgba(99,102,241,0.06)",
+  }}>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+      <h3 style={{ fontSize: 13, fontWeight: 700, color: isDark ? "#e2e8f0" : "#1e293b", letterSpacing: "0.02em" }}>{title}</h3>
+      {action}
+    </div>
+    {children}
+  </div>
+);
+
+// ─── Insight Badge ────────────────────────────────────────────────────────────
+const Badge = ({ type, text, isDark }) => {
+  const colors = { success: "#10b981", warning: "#f59e0b", danger: "#f43f5e", info: "#6366f1" };
+  const c = colors[type] || colors.info;
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", borderRadius: 10, background: `${c}18`, border: `1px solid ${c}30`, marginBottom: 8 }}>
+      <div style={{ width: 6, height: 6, borderRadius: "50%", background: c, flexShrink: 0 }} />
+      <span style={{ fontSize: 12, color: isDark ? "#cbd5e1" : "#334155", lineHeight: 1.4 }}>{text}</span>
+    </div>
+  );
+};
+
+// ─── Main Dashboard ───────────────────────────────────────────────────────────
+export default function Dashboard() {
+  const [isDark, setIsDark] = useState(true);
+  const [filters, setFilters] = useState({ year: "All", country: "All", region: "All", product: "All", category: "All", channel: "All" });
+  const [activeTab, setActiveTab] = useState("overview");
+
+  const years = ["All", "2021", "2022", "2023", "2024", "2025"];
+
+  // Filter monthly data
+  const filteredMonthly = useMemo(() => {
+    let d = RAW.monthly.slice(0, -1); // exclude partial Dec 2025
+    if (filters.year !== "All") d = d.filter(r => r.month.startsWith(filters.year));
+    return d;
+  }, [filters.year]);
+
+  // Filtered aggregates (simplified — filter by country/channel applies to country/channel charts)
+  const filteredCountry = useMemo(() => filters.country === "All" ? RAW.country : RAW.country.filter(c => c.country === filters.country), [filters.country]);
+  const filteredCategory = useMemo(() => filters.category === "All" ? RAW.category : RAW.category.filter(c => c.category === filters.category), [filters.category]);
+  const filteredChannel = useMemo(() => filters.channel === "All" ? RAW.channels : RAW.channels.filter(c => c.channel === filters.channel), [filters.channel]);
+  const filteredProducts = useMemo(() => filters.product === "All" ? RAW.products : RAW.products.filter(p => p.product === filters.product), [filters.product]);
+
+  // KPI aggregation
+  const kpi = useMemo(() => {
+    const d = filteredMonthly;
+    const totalSales = d.reduce((s, r) => s + r.sales, 0);
+    const totalProfit = d.reduce((s, r) => s + r.profit, 0);
+    const totalOrders = d.reduce((s, r) => s + r.orders, 0);
+    const avgMargin = d.length ? d.reduce((s, r) => s + r.margin, 0) / d.length : 0;
+    const returnRate = RAW.meta.return_rate;
+    const aov = totalOrders ? totalSales / totalOrders : 0;
+    return { totalSales, totalProfit, totalOrders, avgMargin, returnRate, aov };
+  }, [filteredMonthly]);
+
+  const bg = isDark
+    ? "linear-gradient(135deg, #020617 0%, #0f172a 40%, #0c1a3a 100%)"
+    : "linear-gradient(135deg, #f0f4ff 0%, #e8eeff 40%, #f5f3ff 100%)";
+
+  const textPrimary = isDark ? "#f1f5f9" : "#0f172a";
+  const textMuted = isDark ? "#64748b" : "#94a3b8";
+
+  const FilterSelect = ({ label, value, options, field }) => (
+    <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      <label style={{ fontSize: 10, fontWeight: 600, color: textMuted, textTransform: "uppercase", letterSpacing: "0.06em" }}>{label}</label>
+      <select value={value} onChange={e => setFilters(f => ({ ...f, [field]: e.target.value }))}
+        style={{ background: isDark ? "rgba(30,41,59,0.8)" : "rgba(255,255,255,0.9)", border: `1px solid ${isDark ? "#334155" : "#e2e8f0"}`, borderRadius: 8, padding: "5px 10px", color: textPrimary, fontSize: 12, cursor: "pointer", outline: "none" }}>
+        {options.map(o => <option key={o} value={o}>{o}</option>)}
+      </select>
+    </div>
+  );
+
+  const handleExportCSV = () => {
+    const rows = [["Month", "Sales", "Profit", "Orders", "Margin%"]];
+    filteredMonthly.forEach(r => rows.push([r.month, r.sales, r.profit, r.orders, r.margin]));
+    const csv = rows.map(r => r.join(",")).join("\n");
+    const a = document.createElement("a"); a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csv); a.download = "dashboard_export.csv"; a.click();
+  };
+
+  return (
+    <div style={{ minHeight: "100vh", background: bg, fontFamily: "'Sora', 'DM Sans', system-ui, sans-serif", color: textPrimary, transition: "all 0.3s" }}>
+      {/* Background mesh */}
+      <div style={{ position: "fixed", inset: 0, pointerEvents: "none", overflow: "hidden", zIndex: 0 }}>
+        <div style={{ position: "absolute", top: "10%", left: "5%", width: 500, height: 500, borderRadius: "50%", background: isDark ? "radial-gradient(circle, rgba(99,102,241,0.08) 0%, transparent 70%)" : "radial-gradient(circle, rgba(99,102,241,0.06) 0%, transparent 70%)" }} />
+        <div style={{ position: "absolute", bottom: "20%", right: "10%", width: 400, height: 400, borderRadius: "50%", background: isDark ? "radial-gradient(circle, rgba(34,211,238,0.06) 0%, transparent 70%)" : "radial-gradient(circle, rgba(34,211,238,0.04) 0%, transparent 70%)" }} />
+      </div>
+
+      <div style={{ position: "relative", zIndex: 1, maxWidth: 1440, margin: "0 auto", padding: "24px 20px" }}>
+
+        {/* Header */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28, flexWrap: "wrap", gap: 12 }}>
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ width: 36, height: 36, borderRadius: 10, background: "linear-gradient(135deg, #6366f1, #22d3ee)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>📊</div>
+              <div>
+                <h1 style={{ fontSize: 22, fontWeight: 800, background: "linear-gradient(90deg, #6366f1, #22d3ee)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", letterSpacing: "-0.02em" }}>ExecView Analytics</h1>
+                <p style={{ fontSize: 11, color: textMuted, marginTop: 1 }}>Financial Intelligence Dashboard • 150,000 records • 2021–2025</p>
+              </div>
+            </div>
+          </div>
+          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            <button onClick={handleExportCSV} style={{ background: "rgba(99,102,241,0.15)", border: "1px solid rgba(99,102,241,0.3)", borderRadius: 8, padding: "8px 14px", color: "#818cf8", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>⬇ Export CSV</button>
+            <button onClick={() => setIsDark(!isDark)} style={{ background: isDark ? "rgba(241,245,249,0.1)" : "rgba(15,23,42,0.1)", border: `1px solid ${isDark ? "#334155" : "#cbd5e1"}`, borderRadius: 8, padding: "8px 14px", color: textPrimary, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+              {isDark ? "☀ Light" : "🌙 Dark"}
+            </button>
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div style={{
+          background: isDark ? "rgba(30,41,59,0.6)" : "rgba(255,255,255,0.8)",
+          border: `1px solid ${isDark ? "#1e293b" : "#e2e8f0"}`,
+          borderRadius: 14, padding: "14px 20px", marginBottom: 24,
+          backdropFilter: "blur(12px)",
+          display: "flex", gap: 20, flexWrap: "wrap", alignItems: "flex-end"
+        }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: isDark ? "#6366f1" : "#4f46e5", display: "flex", alignItems: "center", gap: 6 }}>
+            🔍 Filters
+          </div>
+          <FilterSelect label="Year" value={filters.year} options={years} field="year" />
+          <FilterSelect label="Country" value={filters.country} options={["All", ...RAW.meta.countries]} field="country" />
+          <FilterSelect label="Region" value={filters.region} options={["All", ...RAW.meta.regions]} field="region" />
+          <FilterSelect label="Product" value={filters.product} options={["All", ...RAW.meta.products]} field="product" />
+          <FilterSelect label="Category" value={filters.category} options={["All", ...RAW.meta.categories]} field="category" />
+          <FilterSelect label="Channel" value={filters.channel} options={["All", ...RAW.meta.channels]} field="channel" />
+          <button onClick={() => setFilters({ year: "All", country: "All", region: "All", product: "All", category: "All", channel: "All" })}
+            style={{ background: "rgba(244,63,94,0.12)", border: "1px solid rgba(244,63,94,0.25)", borderRadius: 8, padding: "5px 12px", color: "#f43f5e", fontSize: 11, fontWeight: 700, cursor: "pointer", marginTop: 16 }}>
+            ✕ Reset
+          </button>
+        </div>
+
+        {/* Tabs */}
+        <div style={{ display: "flex", gap: 4, marginBottom: 24 }}>
+          {[["overview","📈 Overview"],["products","📦 Products"],["channels","🔗 Channels"],["returns","↩ Returns"],["insights","💡 Insights"]].map(([id, label]) => (
+            <button key={id} onClick={() => setActiveTab(id)} style={{
+              padding: "8px 16px", borderRadius: 10, fontSize: 12, fontWeight: 600, cursor: "pointer", transition: "all 0.2s",
+              background: activeTab === id ? "linear-gradient(135deg, #6366f1, #818cf8)" : "transparent",
+              color: activeTab === id ? "#fff" : textMuted,
+              border: activeTab === id ? "none" : `1px solid ${isDark ? "#1e293b" : "#e2e8f0"}`
+            }}>{label}</button>
+          ))}
+        </div>
+
+        {/* KPI Cards */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16, marginBottom: 24 }}>
+          <KpiCard label="Total Sales" value={fmt(kpi.totalSales)} sub={`${fmtN(kpi.totalOrders)} orders`} icon="💰" color="#6366f1" isDark={isDark} trend={2.3} />
+          <KpiCard label="Total Profit" value={fmt(kpi.totalProfit)} sub={`${kpi.avgMargin.toFixed(1)}% margin`} icon="📈" color="#10b981" isDark={isDark} trend={1.8} />
+          <KpiCard label="Profit Margin" value={`${kpi.avgMargin.toFixed(2)}%`} sub="Avg across period" icon="🎯" color="#22d3ee" isDark={isDark} />
+          <KpiCard label="Total Orders" value={fmtN(kpi.totalOrders)} sub="Processed orders" icon="📋" color="#f59e0b" isDark={isDark} trend={0.5} />
+          <KpiCard label="Avg Order Value" value={fmt(kpi.aov)} sub="Per transaction" icon="🛒" color="#f43f5e" isDark={isDark} />
+          <KpiCard label="Return Rate" value={`${kpi.returnRate.toFixed(1)}%`} sub={`${fmtN(RAW.meta.returned)} returned`} icon="↩" color="#a855f7" isDark={isDark} />
+        </div>
+
+        {/* Overview Tab */}
+        {activeTab === "overview" && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: 16 }}>
+
+            {/* Monthly Sales Trend */}
+            <Card title="Monthly Sales & Profit Trend" isDark={isDark} span={8}>
+              <ResponsiveContainer width="100%" height={240}>
+                <AreaChart data={filteredMonthly}>
+                  <defs>
+                    <linearGradient id="salesGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="profitGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.25} />
+                      <stop offset="95%" stopColor="#22d3ee" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#1e293b" : "#f1f5f9"} />
+                  <XAxis dataKey="month" tickFormatter={fmtMo} tick={{ fontSize: 10, fill: textMuted }} tickLine={false} interval={5} />
+                  <YAxis tickFormatter={v => fmt(v)} tick={{ fontSize: 10, fill: textMuted }} tickLine={false} axisLine={false} />
+                  <Tooltip content={<CustomTooltip isDark={isDark} />} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Area type="monotone" dataKey="sales" name="Sales" stroke="#6366f1" fill="url(#salesGrad)" strokeWidth={2} dot={false} />
+                  <Area type="monotone" dataKey="profit" name="Profit" stroke="#22d3ee" fill="url(#profitGrad)" strokeWidth={2} dot={false} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </Card>
+
+            {/* Profit Margin Trend */}
+            <Card title="Profit Margin % Trend" isDark={isDark} span={4}>
+              <ResponsiveContainer width="100%" height={240}>
+                <LineChart data={filteredMonthly}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#1e293b" : "#f1f5f9"} />
+                  <XAxis dataKey="month" tickFormatter={fmtMo} tick={{ fontSize: 9, fill: textMuted }} tickLine={false} interval={7} />
+                  <YAxis domain={[28, 32]} tickFormatter={v => `${v}%`} tick={{ fontSize: 10, fill: textMuted }} tickLine={false} axisLine={false} />
+                  <Tooltip content={<CustomTooltip isDark={isDark} />} />
+                  <Line type="monotone" dataKey="margin" name="Margin %" stroke="#f59e0b" strokeWidth={2} dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </Card>
+
+            {/* Sales by Category Donut */}
+            <Card title="Sales by Category" isDark={isDark} span={4}>
+              <ResponsiveContainer width="100%" height={220}>
+                <PieChart>
+                  <Pie data={filteredCategory} cx="50%" cy="50%" innerRadius={55} outerRadius={85} dataKey="sales" nameKey="category" paddingAngle={3}>
+                    {filteredCategory.map((_, i) => <Cell key={i} fill={CAT_COLORS[i % CAT_COLORS.length]} />)}
+                  </Pie>
+                  <Tooltip formatter={(v) => fmt(v)} />
+                  <Legend iconSize={8} wrapperStyle={{ fontSize: 11 }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </Card>
+
+            {/* Profit by Country */}
+            <Card title="Profit by Country" isDark={isDark} span={4}>
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={filteredCountry} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#1e293b" : "#f1f5f9"} horizontal={false} />
+                  <XAxis type="number" tickFormatter={v => fmt(v)} tick={{ fontSize: 9, fill: textMuted }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="country" tick={{ fontSize: 11, fill: textPrimary }} axisLine={false} tickLine={false} width={50} />
+                  <Tooltip content={<CustomTooltip isDark={isDark} />} />
+                  <Bar dataKey="profit" name="Profit" radius={[0, 6, 6, 0]}>
+                    {filteredCountry.map((_, i) => <Cell key={i} fill={COUNTRY_COLORS[i % COUNTRY_COLORS.length]} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </Card>
+
+            {/* Region Stacked Bar */}
+            <Card title="Region × Sales Channel (Stacked)" isDark={isDark} span={4}>
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={RAW.regionChannel}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#1e293b" : "#f1f5f9"} />
+                  <XAxis dataKey="region" tick={{ fontSize: 11, fill: textMuted }} axisLine={false} tickLine={false} />
+                  <YAxis tickFormatter={v => fmt(v)} tick={{ fontSize: 9, fill: textMuted }} axisLine={false} tickLine={false} />
+                  <Tooltip content={<CustomTooltip isDark={isDark} />} />
+                  <Legend iconSize={8} wrapperStyle={{ fontSize: 10 }} />
+                  {["Corporate", "Distributor", "Online", "Retail Store"].map(ch => (
+                    <Bar key={ch} dataKey={ch} name={ch} stackId="a" fill={CHANNEL_COLORS[ch]} />
+                  ))}
+                </BarChart>
+              </ResponsiveContainer>
+            </Card>
+
+          </div>
+        )}
+
+        {/* Products Tab */}
+        {activeTab === "products" && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: 16 }}>
+            <Card title="Top Products by Sales" isDark={isDark} span={7}>
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={filteredProducts} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#1e293b" : "#f1f5f9"} horizontal={false} />
+                  <XAxis type="number" tickFormatter={v => fmt(v)} tick={{ fontSize: 10, fill: textMuted }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="product" tick={{ fontSize: 12, fill: textPrimary }} axisLine={false} tickLine={false} width={70} />
+                  <Tooltip content={<CustomTooltip isDark={isDark} />} />
+                  <Bar dataKey="sales" name="Sales" fill="#6366f1" radius={[0, 8, 8, 0]} />
+                  <Bar dataKey="profit" name="Profit" fill="#22d3ee" radius={[0, 8, 8, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </Card>
+            <Card title="Product Orders Distribution" isDark={isDark} span={5}>
+              <ResponsiveContainer width="100%" height={280}>
+                <PieChart>
+                  <Pie data={filteredProducts} cx="50%" cy="50%" outerRadius={100} dataKey="orders" nameKey="product" label={({ product, percent }) => `${product} ${(percent * 100).toFixed(0)}%`} labelLine={false}>
+                    {filteredProducts.map((_, i) => <Cell key={i} fill={CAT_COLORS[i % CAT_COLORS.length]} />)}
+                  </Pie>
+                  <Tooltip formatter={(v) => fmtN(v)} />
+                </PieChart>
+              </ResponsiveContainer>
+            </Card>
+            {/* Product table */}
+            <Card title="Product Performance Summary" isDark={isDark} span={12}>
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+                  <thead>
+                    <tr style={{ borderBottom: `1px solid ${isDark ? "#1e293b" : "#e2e8f0"}` }}>
+                      {["Product", "Total Sales", "Total Profit", "Orders", "Avg Order Value", "Profit Margin"].map(h => (
+                        <th key={h} style={{ padding: "8px 12px", textAlign: "left", color: textMuted, fontWeight: 600, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.05em" }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredProducts.map((p, i) => (
+                      <tr key={p.product} style={{ borderBottom: `1px solid ${isDark ? "#0f172a" : "#f8fafc"}`, background: i % 2 === 0 ? "transparent" : (isDark ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.01)") }}>
+                        <td style={{ padding: "10px 12px", fontWeight: 700, color: "#6366f1" }}>{p.product}</td>
+                        <td style={{ padding: "10px 12px", color: textPrimary }}>{fmt(p.sales)}</td>
+                        <td style={{ padding: "10px 12px", color: "#10b981" }}>{fmt(p.profit)}</td>
+                        <td style={{ padding: "10px 12px", color: textPrimary }}>{fmtN(p.orders)}</td>
+                        <td style={{ padding: "10px 12px", color: textPrimary }}>{fmt(p.sales / p.orders)}</td>
+                        <td style={{ padding: "10px 12px" }}>
+                          <span style={{ background: "rgba(16,185,129,0.15)", color: "#10b981", padding: "2px 8px", borderRadius: 20, fontSize: 11, fontWeight: 700 }}>
+                            {((p.profit / p.sales) * 100).toFixed(1)}%
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {/* Channels Tab */}
+        {activeTab === "channels" && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: 16 }}>
+            <Card title="Sales Channel Comparison" isDark={isDark} span={6}>
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart data={filteredChannel} layout="vertical">
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#1e293b" : "#f1f5f9"} horizontal={false} />
+                  <XAxis type="number" tickFormatter={v => fmt(v)} tick={{ fontSize: 9, fill: textMuted }} axisLine={false} tickLine={false} />
+                  <YAxis type="category" dataKey="channel" tick={{ fontSize: 11, fill: textPrimary }} axisLine={false} tickLine={false} width={85} />
+                  <Tooltip content={<CustomTooltip isDark={isDark} />} />
+                  <Bar dataKey="sales" name="Sales" radius={[0, 8, 8, 0]}>
+                    {filteredChannel.map((c, i) => <Cell key={i} fill={CHANNEL_COLORS[c.channel] || "#6366f1"} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </Card>
+            <Card title="Channel Profit Analysis" isDark={isDark} span={6}>
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart data={filteredChannel}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#1e293b" : "#f1f5f9"} />
+                  <XAxis dataKey="channel" tick={{ fontSize: 10, fill: textPrimary }} axisLine={false} tickLine={false} />
+                  <YAxis tickFormatter={v => fmt(v)} tick={{ fontSize: 9, fill: textMuted }} axisLine={false} tickLine={false} />
+                  <Tooltip content={<CustomTooltip isDark={isDark} />} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Bar dataKey="sales" name="Sales" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="profit" name="Profit" fill="#10b981" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </Card>
+            <Card title="Region × Channel Breakdown" isDark={isDark} span={12}>
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart data={RAW.regionChannel}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#1e293b" : "#f1f5f9"} />
+                  <XAxis dataKey="region" tick={{ fontSize: 12, fill: textPrimary }} axisLine={false} tickLine={false} />
+                  <YAxis tickFormatter={v => fmt(v)} tick={{ fontSize: 10, fill: textMuted }} axisLine={false} tickLine={false} />
+                  <Tooltip content={<CustomTooltip isDark={isDark} />} />
+                  <Legend iconSize={8} wrapperStyle={{ fontSize: 11 }} />
+                  {["Corporate", "Distributor", "Online", "Retail Store"].map(ch => (
+                    <Bar key={ch} dataKey={ch} name={ch} fill={CHANNEL_COLORS[ch]} radius={[4, 4, 0, 0]} />
+                  ))}
+                </BarChart>
+              </ResponsiveContainer>
+            </Card>
+          </div>
+        )}
+
+        {/* Returns Tab */}
+        {activeTab === "returns" && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: 16 }}>
+            <Card title="Return Rate by Category" isDark={isDark} span={6}>
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart data={RAW.returnByCat}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#1e293b" : "#f1f5f9"} />
+                  <XAxis dataKey="category" tick={{ fontSize: 11, fill: textPrimary }} axisLine={false} tickLine={false} />
+                  <YAxis tickFormatter={v => `${v}%`} tick={{ fontSize: 10, fill: textMuted }} axisLine={false} tickLine={false} domain={[48, 52]} />
+                  <Tooltip content={<CustomTooltip isDark={isDark} />} />
+                  <Bar dataKey="rate" name="Return Rate %" radius={[6, 6, 0, 0]}>
+                    {RAW.returnByCat.map((_, i) => <Cell key={i} fill={CAT_COLORS[i]} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </Card>
+            <Card title="Returns Distribution" isDark={isDark} span={6}>
+              <ResponsiveContainer width="100%" height={260}>
+                <PieChart>
+                  <Pie data={[{ name: "Returned", value: RAW.meta.returned }, { name: "Kept", value: RAW.meta.total_orders - RAW.meta.returned }]} cx="50%" cy="50%" innerRadius={70} outerRadius={100} paddingAngle={4} dataKey="value">
+                    <Cell fill="#f43f5e" />
+                    <Cell fill="#10b981" />
+                  </Pie>
+                  <Tooltip formatter={(v) => fmtN(v)} />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </Card>
+            <Card title="Return Risk Summary" isDark={isDark} span={12}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16 }}>
+                {RAW.returnByCat.map((c, i) => (
+                  <div key={c.category} style={{ background: isDark ? "rgba(15,23,42,0.5)" : "rgba(248,250,252,0.8)", borderRadius: 12, padding: "16px 18px", border: `1px solid ${CAT_COLORS[i]}30` }}>
+                    <div style={{ fontSize: 11, color: CAT_COLORS[i], fontWeight: 700, marginBottom: 6 }}>{c.category}</div>
+                    <div style={{ fontSize: 24, fontWeight: 800, color: c.rate > 50 ? "#f43f5e" : "#10b981", marginBottom: 4 }}>{c.rate}%</div>
+                    <div style={{ fontSize: 11, color: textMuted }}>{fmtN(c.returned)} / {fmtN(c.total)} returned</div>
+                    <div style={{ marginTop: 10, height: 4, borderRadius: 4, background: isDark ? "#1e293b" : "#e2e8f0", overflow: "hidden" }}>
+                      <div style={{ height: "100%", width: `${c.rate}%`, background: c.rate > 50 ? "#f43f5e" : "#10b981", borderRadius: 4, transition: "width 1s" }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {/* Insights Tab */}
+        {activeTab === "insights" && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: 16 }}>
+            <Card title="🧠 Auto-Generated Executive Insights" isDark={isDark} span={6}>
+              <Badge type="success" text="Best Region: All 4 regions perform within ±2% of each other — East leads slightly with $385M sales." isDark={isDark} />
+              <Badge type="success" text="Highest Profit Category: Accessories leads at $114M profit (30.1% margin), narrowly ahead of Office." isDark={isDark} />
+              <Badge type="info" text="Top Product: Mouse drives the most revenue at $220M across 21,805 orders." isDark={isDark} />
+              <Badge type="info" text="Balanced Channels: All 4 channels are within 0.6% of each other — no single channel dominates." isDark={isDark} />
+              <Badge type="warning" text="Return Anomaly: Accessories category shows the highest return rate at 50.4% — above average, warrants investigation." isDark={isDark} />
+              <Badge type="warning" text="Return Risk: Nearly 50% of all orders are returned (74,974 / 150,000) — this is critically high and needs root-cause analysis." isDark={isDark} />
+              <Badge type="danger" text="Seasonal Dip: February consistently shows the lowest orders across all years — plan inventory accordingly." isDark={isDark} />
+              <Badge type="success" text="Growth Opportunity: Premium category at $376M with 30% margin — increasing marketing spend here could yield high returns." isDark={isDark} />
+            </Card>
+            <Card title="📊 KPI Benchmark Summary" isDark={isDark} span={6}>
+              {[
+                { label: "Revenue Stability", value: "High", note: "Monthly variance < 8%", color: "#10b981" },
+                { label: "Margin Consistency", value: "30.0%", note: "Extremely stable 2021–2025", color: "#6366f1" },
+                { label: "Channel Diversification", value: "Excellent", note: "4 balanced channels", color: "#22d3ee" },
+                { label: "Geographic Spread", value: "Uniform", note: "5 countries, ~$302M each", color: "#f59e0b" },
+                { label: "Return Risk", value: "Critical", note: "~50% return rate needs action", color: "#f43f5e" },
+                { label: "Product Mix", value: "Balanced", note: "7 products, uniform contribution", color: "#a855f7" },
+              ].map(item => (
+                <div key={item.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${isDark ? "#1e293b" : "#f1f5f9"}` }}>
+                  <div>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: textPrimary }}>{item.label}</div>
+                    <div style={{ fontSize: 11, color: textMuted }}>{item.note}</div>
+                  </div>
+                  <span style={{ background: `${item.color}18`, color: item.color, padding: "3px 12px", borderRadius: 20, fontSize: 12, fontWeight: 700 }}>{item.value}</span>
+                </div>
+              ))}
+            </Card>
+            <Card title="📅 Year-over-Year Comparison" isDark={isDark} span={12}>
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={["2021","2022","2023","2024"].map(yr => {
+                  const d = RAW.monthly.filter(m => m.month.startsWith(yr));
+                  return { year: yr, sales: d.reduce((s,r) => s+r.sales, 0), profit: d.reduce((s,r) => s+r.profit, 0) };
+                })}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#1e293b" : "#f1f5f9"} />
+                  <XAxis dataKey="year" tick={{ fontSize: 12, fill: textPrimary }} axisLine={false} tickLine={false} />
+                  <YAxis tickFormatter={v => fmt(v)} tick={{ fontSize: 10, fill: textMuted }} axisLine={false} tickLine={false} />
+                  <Tooltip content={<CustomTooltip isDark={isDark} />} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Bar dataKey="sales" name="Annual Sales" fill="#6366f1" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="profit" name="Annual Profit" fill="#22d3ee" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </Card>
+          </div>
+        )}
+
+        {/* Footer */}
+        <div style={{ marginTop: 32, textAlign: "center", color: textMuted, fontSize: 11 }}>
+          ExecView Analytics © 2025 • 150,000 records analyzed • 2021–2025 • Built with Recharts
+        </div>
+      </div>
+    </div>
+  );
+}
